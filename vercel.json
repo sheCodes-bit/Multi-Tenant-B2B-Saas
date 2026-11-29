@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "functions": {
+    "api/invoice.js": {
+      "memory": 512,
+      "maxDuration": 10
+    },
+    "api/index.js": {
+      "memory": 512,
+      "maxDuration": 15
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/invoice",
+      "destination": "/api/invoice.js"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/orders-slow",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/orders-fast",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/index.js"
+    }
+  ]
+}

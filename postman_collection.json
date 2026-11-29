@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "Multi-Tenant B2B SaaS API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection covering JWT login, tenant isolation, N+1 vs JOIN performance, Kafka 202 async orders, and serverless PDF invoice telemetry."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "tokenA", "value": "" },
+    { "key": "tokenB", "value": "" },
+    { "key": "tenantBOrderId", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login Tenant A",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('tokenA', json.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"alice@tenant-a.com\",\n  \"password\": \"TenantA@123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login Tenant B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('tokenB', json.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"bob@tenant-b.com\",\n  \"password\": \"TenantB@123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Products - List Tenant A Inventory",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+        "url": "{{baseUrl}}/api/v1/products"
+      }
+    },
+    {
+      "name": "Orders - Create Async Order (202 Accepted -> Kafka)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/v1/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Postman Enterprise Buyer\",\n  \"items\": [{ \"productId\": 1, \"quantity\": 2 }]\n}"
+        }
+      }
+    },
+    {
+      "name": "Performance - GET /orders-slow (N+1)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-tenant-id", "value": "tenant-a" }],
+        "url": "{{baseUrl}}/orders-slow?limit=50"
+      }
+    },
+    {
+      "name": "Performance - GET /orders-fast (JOIN json_agg)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-tenant-id", "value": "tenant-a" }],
+        "url": "{{baseUrl}}/orders-fast?limit=50"
+      }
+    },
+    {
+      "name": "Isolation - Tenant A Reading Tenant B Order (Expect 404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+        "url": "{{baseUrl}}/api/v1/orders/{{tenantBOrderId}}"
+      }
+    },
+    {
+      "name": "Serverless - PDF Invoice (/api/invoice)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-tenant-id", "value": "tenant-a" }],
+        "url": "{{baseUrl}}/api/invoice?tenantId=tenant-a&mode=email"
+      }
+    }
+  ]
+}
