@@ -145,8 +145,6 @@ psql "$DATABASE_URL" -f scripts/benchmark.sql
 | **Execution Time (ms)** | _Record from `npm run benchmark`_ | _Record from `npm run benchmark`_ |
 | **`/orders-slow` (N+1, 200 rows)** | _Record latency (201 queries)_ | _Record latency (201 queries)_ |
 | **`/orders-fast` (JOIN `json_agg`, 200 rows)** | _Record latency (1 query)_ | _Record latency (1 query)_ |
-| **Screenshot** | ![EXPLAIN ANALYZE Before Index](./docs/screenshots/explain-before.png) | ![EXPLAIN ANALYZE After Index](./docs/screenshots/explain-after.png) |
-
 ---
 
 ## Serverless Invoice Telemetry (`/api/invoice.js`)
