@@ -5,6 +5,15 @@
  */
 const env = require('./src/config/env');
 const pool = require('./src/db/pool');
+
+const http = require('http');
+http
+  .createServer((req, res) => {
+    res.writeHead(200);
+    res.end('consumer alive');
+  })
+  .listen(process.env.PORT || 10000);
+
 const { createTenantDAL } = require('./src/db/dal');
 const { createKafkaClient } = require('./src/kafka/client');
 
